@@ -368,6 +368,8 @@ out two mixins of Cubism when Sable is there, and the integration does their wor
   step: ships that it touches or is tied to, ropes, and all who stand or sit on it.
 - The pull goes to the cube at each place, and the air gets thin with the distance from it. Balloons, propellers and
   levitite follow.
+- The engine pulls in many small steps, and Cubism turns that pull to the cube before and after each step. So a ship that floats stays
+  in its place over every side, as in a world without a cube.
 - The physics engine gets the blocks of the next face past an edge, so a ship lands on them (`ShipTerrain`).
 - The client holds every ship in the region of the local player (`ShipView`), as the renderer and the collision of Sable
   know one frame only. A ship of another face can be seen and clicked.
