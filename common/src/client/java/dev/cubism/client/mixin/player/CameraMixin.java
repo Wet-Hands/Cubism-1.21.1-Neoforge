@@ -2,6 +2,7 @@ package dev.cubism.client.mixin.player;
 
 import dev.cubism.client.compat.BarrelRoll;
 import dev.cubism.client.CubeFlight;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.seam.SeamContact;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.debug.LoadTrace;
@@ -95,14 +96,18 @@ public abstract class CameraMixin {
 	/** Whether the last eye stood where the frame wants it, not held back by a wall or by the ease. */
 	@Unique private boolean cubism$eyeFull = true;
 	@Unique private static final double EYE_EASE_OUT = 0.15;
+	/** Whether another mod holds the entity in a frame of its own. That mod turns the camera into it. */
+	@Unique private boolean cubism$held;
 
 	@Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FFF)V", ordinal = 0))
 	private void cubism$updateFrameRotation(BlockGetter level, Entity newEntity, boolean detached, boolean reverse, float partialTicks, CallbackInfo ci) {
 		float now = this.entity.tickCount + partialTicks;
 		this.cubism$viewBefore = this.cubism$lastView;
 		this.cubism$lastView = this.cubism$view;
-		this.cubism$view = CubeFlight.viewFrame(this.entity, partialTicks);
-		Quaternionf airTurn = this.cubism$airTurn(partialTicks);
+		this.cubism$view = CubeFlight.shownFrame(this.entity, partialTicks);
+		boolean wasHeld = this.cubism$held;
+		this.cubism$held = HeldFrame.holds(this.entity);
+		Quaternionf airTurn = this.cubism$held ? new Quaternionf(this.cubism$view) : this.cubism$airTurn(partialTicks);
 		if (this.entity != this.cubism$lastEntity) {
 			this.cubism$lastEntity = this.entity;
 			this.cubism$correction.identity();
@@ -110,6 +115,7 @@ public abstract class CameraMixin {
 			this.cubism$lastFace = -1;
 			this.cubism$lastView = this.cubism$view;
 			this.cubism$viewBefore = this.cubism$view;
+			wasHeld = this.cubism$held;
 		}
 		this.cubism$turnAcrossSeam(partialTicks, now, airTurn);
 		// Free flight ends at the return from space, on the frame of the crossing. The crossing already eases from the
@@ -118,10 +124,17 @@ public abstract class CameraMixin {
 		if (this.entity instanceof LocalPlayer && CubeFlight.takeFreeEnded() && this.cubism$flipTime != now) {
 			this.cubism$easeFrom(this.rotation, partialTicks, now, airTurn);
 		}
+		// The frame of another mod begins and ends at once, tilted as a ship happens to lie.
+		if (wasHeld != this.cubism$held && this.cubism$flipTime != now) {
+			this.cubism$easeFrom(this.rotation, partialTicks, now, airTurn);
+		}
 		this.cubism$rotationBefore.set(this.rotation);
 		this.cubism$timeBefore = this.cubism$lastTime;
 		this.cubism$lastTime = now;
-		this.cubism$frameRotation.set(this.cubism$smoothedCorrection(now).mul(airTurn));
+		this.cubism$frameRotation.set(this.cubism$smoothedCorrection(now));
+		if (!this.cubism$held) {
+			this.cubism$frameRotation.mul(airTurn);
+		}
 		this.cubism$eyeFrame.set(this.cubism$smoothedCorrection(now));
 		SeamClient.lightFrame.set(this.cubism$smoothedCorrection(now).mul(this.cubism$view).mul(cubism$lightTwist(this.entity, this.cubism$view, partialTicks)));
 	}
@@ -311,6 +324,9 @@ public abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER))
 	private void cubism$placeEyeInFrame(BlockGetter level, Entity newEntity, boolean detached, boolean reverse, float partialTicks, CallbackInfo ci) {
+		if (this.cubism$held) {
+			return;
+		}
 		Vec3 feet = this.entity.getPosition(partialTicks);
 		Vec3 seat = this.entity instanceof LocalPlayer player ? CubeFlight.seatShift(player, partialTicks) : null;
 		this.cubism$placeEye(partialTicks, seat == null ? feet : feet.add(seat));

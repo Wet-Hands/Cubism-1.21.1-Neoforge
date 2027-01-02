@@ -8,6 +8,7 @@ import dev.cubism.seam.ItemAim;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.gravity.GravityEntityAccess;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,6 +82,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 		if (face < 0 || toFace < 0 || face == toFace) {
 			return;
 		}
+		HeldFrame.release(this.player);
 		SeamCrossing.Turned turned = SeamCrossing.turned(layout, this.player, toFace);
 		if (turned.position().distanceToSqr(requestedX, requestedY, requestedZ) > MAX_CROSSING_MOVE * MAX_CROSSING_MOVE) {
 			return;

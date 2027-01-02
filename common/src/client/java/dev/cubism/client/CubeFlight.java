@@ -7,6 +7,7 @@ import dev.cubism.cube.SeamLayout;
 import dev.cubism.debug.LoadTrace;
 import dev.cubism.gravity.GravityEntityAccess;
 import dev.cubism.gravity.GravityLock;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -151,6 +152,14 @@ public final class CubeFlight {
 
 	/** Eases the frame in or out, then makes a crossing of a diagonal when the player flew past it. */
 	public static void tick(LocalPlayer player) {
+		if (HeldFrame.holds(player) && !Ships.carries(player) && !player.isPassenger()) {
+			cross(player, false);
+		}
+		Quaternionf ownFrame = HeldFrame.of(player, 1.0F);
+		if (ownFrame != null) {
+			tickHeld(player, ownFrame);
+			return;
+		}
 		weightO = weight;
 		wideWeightO = wideWeight;
 		lockWeightO = lockWeight;
@@ -182,6 +191,27 @@ public final class CubeFlight {
 		carryLook(player);
 		traceTick(player);
 		traceLook(player);
+	}
+
+	/**
+	 * A player that {@link HeldFrame} holds has no frame here, and its look is not one in the level. Only the frame that it stands
+	 * in is kept, so that the free frame starts from it when the player is let go, and the view stays as it was.
+	 */
+	private static void tickHeld(LocalPlayer player, Quaternionf frame) {
+		weight = weightO = 0.0F;
+		wideWeight = wideWeightO = 0.0F;
+		lockWeight = lockWeightO = 0.0F;
+		glideRoll = glideRollO = 0.0F;
+		viewOffset = viewOffsetO = Vec3.ZERO;
+		hasSpaceFrame = false;
+		free = false;
+		wasFree = false;
+		freeEnded = false;
+		lastView.set(frame);
+		freeRegion = region(SeamLayout.of(player.level()), player);
+		viewFace = freeRegion;
+		screenUpState = ScreenUp.NONE;
+		lastUpFace = -1;
 	}
 
 	/** The up of the view frame at the end of the last tick, in the face frame, and the face region it was in. */
@@ -514,6 +544,9 @@ public final class CubeFlight {
 
 	/** The rotation from the air frame into the face frame of the region the entity is in. Identity for other entities. */
 	public static Quaternionf frame(Entity entity, float partialTicks) {
+		if (HeldFrame.holds(entity)) {
+			return new Quaternionf();
+		}
 		SeamLayout layout = SeamLayout.of(entity.level());
 		float t = Mth.lerp(partialTicks, weightO, weight);
 		if (layout == null || !(entity instanceof LocalPlayer) || t <= 0.0F) {
@@ -723,6 +756,9 @@ public final class CubeFlight {
 	 * the face, and at a crossing it swung about 1 block to the up of the next face.
 	 */
 	public static Quaternionf viewFrame(Entity entity, float partialTicks) {
+		if (HeldFrame.holds(entity)) {
+			return new Quaternionf();
+		}
 		SeamLayout layout = SeamLayout.of(entity.level());
 		// Under Steadfast the pull stays straight down in the face frame, so the view does too.
 		if (entity instanceof LocalPlayer && BarrelRoll.rolling(entity)) {
@@ -732,6 +768,12 @@ public final class CubeFlight {
 			return openFrame(entity);
 		}
 		return withLock(layout, entity, partialTicks, () -> freeViewFrame(layout, entity, partialTicks));
+	}
+
+	/** The frame whose up is the up of the screen, also for an entity that another mod holds in a frame of its own. */
+	public static Quaternionf shownFrame(Entity entity, float partialTicks) {
+		Quaternionf held = HeldFrame.of(entity, partialTicks);
+		return held != null ? held : viewFrame(entity, partialTicks);
 	}
 
 	private static Quaternionf freeViewFrame(SeamLayout layout, Entity entity, float partialTicks) {
@@ -988,6 +1030,7 @@ public final class CubeFlight {
 			&& !SeamCrossing.landsOn(player.level(), body, SeamCrossing.turned(layout, body, toFace).position())) {
 			return;
 		}
+		HeldFrame.release(player);
 		if (toFace == SeamLayout.SPACE) {
 			((GravityEntityAccess) player).cubism$setSpaceFace(region);
 			((GravityEntityAccess) body).cubism$setSpaceFace(region);
@@ -1013,6 +1056,7 @@ public final class CubeFlight {
 	public static void carriedAcross(LocalPlayer player, int from, int to, double vehiclePivotY) {
 		SeamLayout layout = SeamLayout.of(player.level());
 		if (layout != null) {
+			HeldFrame.release(player);
 			int[] m = layout.motion(from, to);
 			SeamCrossing.Turned turned = SeamCrossing.turned(layout, player, to);
 			// The rider stands upright about the pivot of its vehicle, as the vehicle does (ClientPacketListenerMixin).

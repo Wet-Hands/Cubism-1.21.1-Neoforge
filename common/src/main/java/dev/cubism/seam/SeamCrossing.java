@@ -11,6 +11,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.cubism.compat.sable.Ships;
 import dev.cubism.gravity.GravityEntityAccess;
 import dev.cubism.gravity.GravityLock;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -574,6 +575,7 @@ public final class SeamCrossing {
 	public record Turned(Vec3 position, Vec3 velocity, float yRot, float xRot) {}
 
 	private static Move transition(SeamLayout layout, Entity entity, int toFace) {
+		HeldFrame.release(entity);
 		Turned turned = turned(layout, entity, toFace);
 		return new Move(turned.position(), turned.velocity(), turned.yRot(), turned.xRot());
 	}

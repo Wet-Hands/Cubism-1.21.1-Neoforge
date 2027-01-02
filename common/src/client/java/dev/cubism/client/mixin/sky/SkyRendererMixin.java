@@ -112,7 +112,7 @@ public abstract class SkyRendererMixin {
 		// In a view of another level the player is not near the camera.
 		Vec3 focus = body == null || body.level() != level ? position : CubeFlight.timeFocus(body, partialTicks);
 		CubeSky.setSurfaceUp(layout, focus);
-		CubeSky.setCubeFrame(layout, position, new Vector3f(0.0F, 1.0F, 0.0F).rotate(CubeFlight.viewFrame(body, partialTicks)));
+		CubeSky.setCubeFrame(layout, position, new Vector3f(0.0F, 1.0F, 0.0F).rotate(CubeFlight.shownFrame(body, partialTicks)));
 		CubeTime.setView(level, focus);
 		double ticks = CubeTime.clockTicks(level) + partialTicks;
 		if (level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL) {

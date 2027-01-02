@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.gravity.GravityEntityAccess;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.ryanhcode.sable.api.SubLevelHelper;
@@ -158,6 +159,7 @@ public final class ShipCrossing {
 				riders.add(entity);
 			}
 		}
+		riders.forEach(HeldFrame::release);
 		PhysicsPipeline pipeline = physics.getPipeline();
 		for (ServerSubLevel ship : group) {
 			GUIDES.forEach(guide -> guide.release(ship));

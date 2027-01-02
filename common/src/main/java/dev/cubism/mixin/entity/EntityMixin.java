@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.cubism.gravity.GravityEntityAccess;
 import dev.cubism.gravity.GravityLock;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.seam.SeamCrossing;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
@@ -86,6 +87,9 @@ public abstract class EntityMixin implements GravityEntityAccess {
 	 */
 	@Inject(method = "applyGravity", at = @At("HEAD"), cancellable = true)
 	private void cubism$edgeGravity(CallbackInfo ci) {
+		if (HeldFrame.holds((Entity) (Object) this)) {
+			return;
+		}
 		SeamLayout layout = SeamLayout.of(this.level);
 		Vec3 space = layout == null ? null : SeamCrossing.spacePull(layout, (Entity) (Object) this);
 		if (space != null) {

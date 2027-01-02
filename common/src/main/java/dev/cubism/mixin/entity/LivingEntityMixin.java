@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.cubism.gravity.GravityLock;
+import dev.cubism.gravity.HeldFrame;
 import dev.cubism.gravity.Swimmer;
 import dev.cubism.seam.SeamContact;
 import dev.cubism.seam.SeamCrossing;
@@ -102,6 +103,10 @@ public abstract class LivingEntityMixin extends Entity {
 			return;
 		}
 		this.cubism$inAir = false;
+		if (HeldFrame.holds(this)) {
+			this.cubism$fallStartFace = -1;
+			return;
+		}
 		SeamLayout layout = SeamLayout.of(this.level());
 		// Where the view of the player shows up. Away from the center of the cube is not always up on the screen: past the
 		// exosphere the view does not turn with the way around the planet.

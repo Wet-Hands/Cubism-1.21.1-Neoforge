@@ -142,6 +142,7 @@ dev/cubism/worldgen/structure/LegLanding.java
 dev/cubism/mixin/structure/StructurePieceMixin.java
 dev/cubism/gravity/GravityEntityAccess.java
 dev/cubism/gravity/GravityLock.java
+dev/cubism/gravity/HeldFrame.java
 dev/cubism/seam/SeamCrossing.java
 dev/cubism/seam/ItemAim.java
 dev/cubism/mixin/tracking/ServerGamePacketListenerImplMixin.java
