@@ -239,8 +239,8 @@ public final class SeamFaces {
 				continue;
 			}
 			Vector3d p = foldedCamera(m, at);
-			double reach = (f == SeamLayout.SPACE ? SeamLayout.SPACE_HALF : layout.spacing / 2.0) + renderDistance * 16.0;
-			if (Math.abs(p.x - layout.offsetX(f)) > reach || Math.abs(p.z) > reach) {
+			double reach = renderDistance * 16.0;
+			if (p.x < layout.minX(f) - reach || p.x > layout.maxX(f) + reach || Math.abs(p.z) > layout.halfZ(f) + reach) {
 				manager.markGraphDirty();
 				continue;
 			}

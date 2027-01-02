@@ -126,6 +126,7 @@ dev/cubism/mixin/tracking/ChunkMapMixin.java
 dev/cubism/mixin/tracking/ChunkMapAccessor.java
 dev/cubism/mixin/tracking/ChunkMapTrackedEntityMixin.java
 dev/cubism/mixin/tracking/PlayerListMixin.java
+dev/cubism/mixin/tracking/PlayerListSpaceMixin.java
 dev/cubism/mixin/network/PlayerListMixin.java
 dev/cubism/mixin/entity/EntityAccessor.java
 dev/cubism/network/CubeNetworking.java

@@ -264,9 +264,9 @@ public abstract class EntityMixin implements GravityEntityAccess {
 		if (face < 0) {
 			return colliders;
 		}
-		double half = face == SeamLayout.SPACE ? SeamLayout.SPACE_HALF : layout.spacing / 2.0;
-		double minX = layout.offsetX(face) - half;
-		double maxX = layout.offsetX(face) + half;
+		double half = layout.halfZ(face);
+		double minX = layout.minX(face);
+		double maxX = layout.maxX(face);
 		double reach = Math.max(Math.max(box.getXsize(), box.getZsize()), 1.0) * 2.0;
 		if (box.minX - minX > reach && maxX - box.maxX > reach && box.minZ + half > reach && half - box.maxZ > reach) {
 			return colliders;

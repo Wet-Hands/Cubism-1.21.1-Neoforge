@@ -371,6 +371,11 @@ out two mixins of Cubism when Sable is there, and the integration does their wor
 - The physics engine gets the blocks of the next face past an edge, so a ship lands on them (`ShipTerrain`).
 - The client holds every ship in the region of the local player (`ShipView`), as the renderer and the collision of Sable
   know one frame only. A ship of another face can be seen and clicked.
+- The space region is stored close beside the faces: its middle is 2,272 blocks from the origin for a Tiny cube, and under 5,000 up
+  to Giant. The physics engine rounds positions to 32-bit numbers. At 10 million blocks out, where the region was, a ship moved in
+  steps of a whole block. The region ends 1,000 blocks past the exosphere on the side of the faces, with a wall, and goes on for 1.5
+  million blocks on the others. A player who logged out in the old region comes back at the same place beside the planet, with
+  what they ride. Blocks and ships that were left in the old region stay there, out of reach.
 - A rope of Aeronautics between two blocks goes over an edge. It lies in the frame of the face that it starts on, with the far
   end held where that shows there. A player who slides along it goes over the edge too.
 - A ship that turns back into blocks over an edge puts them on the face that owns the place. A block that cannot lie on its
@@ -730,7 +735,7 @@ faces lie in a row along X, each seen from above. As upstream:
 
 - The marker of a waypoint on another face shows in the world where that place shows, with the distance to there.
 - A teleport to a waypoint gives the command the cube coordinates that it reads.
-- In space, which is stored 10 million blocks away, the maps put the player beside the row of faces.
+- In space, which is stored beside the faces, the maps put the player beside the row of faces.
 
 What differs from upstream:
 
@@ -747,7 +752,7 @@ the mixins of this section. The place looked at was past the edge between the up
 | Marker of a waypoint on the east face, seen from the up face | at the block | 277 blocks beside it |
 | Teleport to that waypoint, and to that place on the world map | at the block | in space |
 | Teleport to a place on the east face of the Nether on the world map | at the block | 313 blocks above it |
-| Place of a player in space on the maps | beside the faces | 10 million blocks away |
+| Place of a player in space on the maps | beside the faces | 10 million blocks away, where space was stored then |
 
 ```bash
 ./gradlew :neoforge:runClientTest -Pedges -Pxaerominimap -Pxaeroworldmap

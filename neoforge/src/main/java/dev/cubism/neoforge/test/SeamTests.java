@@ -1,5 +1,13 @@
 package dev.cubism.neoforge.test;
 
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.Connection;
+import java.util.UUID;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -657,7 +665,7 @@ public final class SeamTests {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		double out = layout.gravity.exosphereRadius() + 200.0;
-		boolean space = moves(player, new Vec3(SeamLayout.SPACE_X + out, layout.centerY, 0.5), Vec3.ZERO, 400);
+		boolean space = moves(player, new Vec3(layout.spaceX + out, layout.centerY, 0.5), Vec3.ZERO, 400);
 		boolean back = moves(player, new Vec3(0.5, 300.0, 0.5), Vec3.ZERO, 40);
 		boolean face = moves(player, new Vec3(0.5, 300.0, 0.5), Vec3.ZERO, 100);
 		level.getServer().getPlayerList().remove(player);
@@ -665,6 +673,43 @@ public final class SeamTests {
 		helper.assertTrue(back, "kicked after the way back");
 		helper.assertFalse(face, "not kicked over a face, so the test shows nothing");
 		helper.succeed();
+	}
+
+	/** Who logged out in the space region of an older version, in a boat, is at the same place of the region of today. */
+	@GameTest(template = "empty")
+	public static void movesWithTheSpaceRegion(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerLevel level = server.overworld();
+		SeamLayout layout = SeamLayout.of(level);
+		GameProfile profile = new GameProfile(UUID.randomUUID(), "test-older-player");
+		ServerPlayer before = join(server, profile);
+		Vec3 old = new Vec3(-10_000_000.0 + 300.5, 700.0, -900.5);
+		Boat boat = EntityType.BOAT.create(level);
+		boat.setPos(old);
+		before.setPos(old);
+		before.startRiding(boat, true);
+		server.getPlayerList().remove(before);
+		ServerPlayer after = join(server, profile);
+		Vec3 there = new Vec3(layout.spaceX + 300.5, 700.0, -900.5);
+		String found = "the player is at " + after.position() + " in " + after.getVehicle() + ", not at " + there;
+		boolean right = after.position().distanceTo(there) < 2.0 && after.getVehicle() instanceof Boat
+			&& after.getVehicle().position().distanceTo(there) < 2.0;
+		if (after.getVehicle() != null) {
+			after.getVehicle().discard();
+		}
+		server.getPlayerList().remove(after);
+		helper.assertTrue(right, found);
+		helper.succeed();
+	}
+
+	private static ServerPlayer join(MinecraftServer server, GameProfile profile) {
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+		ServerPlayer player = new ServerPlayer(server, server.overworld(), profile, cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		NetworkRegistry.configureMockConnection(connection);
+		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		return player;
 	}
 
 	/** A fall of 200 ticks is no kick on a server without allow-flight, and a rise of as long is one. */

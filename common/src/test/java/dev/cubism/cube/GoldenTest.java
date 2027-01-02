@@ -33,7 +33,13 @@ class GoldenTest {
 				Objects.requireNonNull(GoldenTest.class.getResourceAsStream("/golden.txt.gz"))), StandardCharsets.UTF_8))) {
 			expected = in.lines().toList();
 		}
-		List<String> actual = GoldenValues.generate();
+		List<String> actual;
+		SeamLayout.upstreamSpace = true;
+		try {
+			actual = GoldenValues.generate();
+		} finally {
+			SeamLayout.upstreamSpace = false;
+		}
 		int wrong = 0;
 		StringBuilder first = new StringBuilder();
 		for (int i = 0; i < Math.min(expected.size(), actual.size()); i++) {

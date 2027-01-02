@@ -86,6 +86,7 @@
 		"tracking.ChunkMapAccessor",
 		"tracking.ChunkMapTrackedEntityMixin",
 		"tracking.PlayerListMixin",
+		"tracking.PlayerListSpaceMixin",
 		"network.PlayerListMixin",
 		"entity.EntityAccessor",
 		"block.MushroomSpreadMixin",

@@ -63,11 +63,11 @@ public record SeamTrackingView(
 		int simulationDistance = Math.min(viewDistance, player.server.getPlayerList().getSimulationDistance());
 		layout.collectNeighborChunks(player.getBlockX(), player.getBlockY(), player.getBlockZ(), simulationDistance, simulatedSeamChunks);
 		int region = layout.regionAt(player.getBlockX(), player.getBlockZ());
-		int regionX = layout.offsetX(region < 0 ? layout.faceIndexAt(player.getBlockX()) : region);
-		int half = region == SeamLayout.SPACE ? SeamLayout.SPACE_HALF : layout.spacing / 2;
+		int stored = region < 0 ? layout.faceIndexAt(player.getBlockX()) : region;
+		int half = layout.halfZ(stored);
 		return new SeamTrackingView(
 			new ChunkTrackingView.Positioned(player.chunkPosition(), viewDistance),
-			SectionPos.blockToSectionCoord(regionX - half), SectionPos.blockToSectionCoord(regionX + half),
+			SectionPos.blockToSectionCoord(layout.minX(stored)), SectionPos.blockToSectionCoord(layout.maxX(stored)),
 			SectionPos.blockToSectionCoord(-half), SectionPos.blockToSectionCoord(half),
 			seamChunks, nearSeamChunks, simulatedSeamChunks
 		);

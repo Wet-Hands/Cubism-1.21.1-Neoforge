@@ -46,6 +46,33 @@ class SeamRoundTripTest {
 		}
 	}
 
+	/** The space region is near the origin, where ships are exact, and holds the planet with room around it. */
+	@Test
+	void spaceIsBesideTheFaces() {
+		for (int diameter : new int[] {7, 12, 24, 32, 48, 80, 128}) {
+			SeamLayout layout = new SeamLayout(diameter);
+			double out = layout.gravity.exosphereRadius() + 900.0;
+			assertTrue(layout.spaceX > -5000, () -> diameter + " chunks: space is at " + layout.spaceX);
+			assertTrue(layout.spaceX % 16 == 0);
+			for (Vec3 cube : new Vec3[] {new Vec3(out, 0, 0), new Vec3(-out, 0, 0), new Vec3(0, out, 0), new Vec3(0, -out, 0), new Vec3(0, 0, out), new Vec3(out, out, -out)}) {
+				Vec3 stored = layout.cubeToStorage(cube.x, cube.y, cube.z);
+				assertTrue(layout.regionAt((int) Math.floor(stored.x), (int) Math.floor(stored.z)) == SeamLayout.SPACE, () -> cube + " is stored at " + stored);
+				assertTrue(layout.storageToCube(stored).distanceTo(cube) < 1.0E-6, () -> cube + " comes back as " + layout.storageToCube(stored));
+			}
+			// The strip of the first face begins where space ends.
+			assertTrue(layout.regionAt(layout.maxX(SeamLayout.SPACE), 0) == 0 && layout.regionAt(layout.maxX(SeamLayout.SPACE) - 1, 0) == SeamLayout.SPACE);
+			Vec3 tooFar = layout.cubeToStorage(1.0E6, 0, 0);
+			assertTrue(layout.regionAt((int) Math.floor(tooFar.x), 0) == SeamLayout.SPACE, () -> "far out is stored at " + tooFar);
+		}
+	}
+
+	@Test
+	void oldSpaceMoves() {
+		Vec3 moved = this.layout.movedSpace(new Vec3(-10_000_000 + 700.5, 12.0, -3.5));
+		assertTrue(moved != null && moved.distanceTo(new Vec3(this.layout.spaceX + 700.5, 12.0, -3.5)) < 1.0E-6, () -> "moved to " + moved);
+		assertTrue(this.layout.movedSpace(moved) == null && this.layout.movedSpace(new Vec3(0.5, 64.0, 0.5)) == null);
+	}
+
 	@Test
 	void crossingThereAndBackIsNoMove() {
 		for (int from = 0; from < SeamLayout.FACES.length; from++) {

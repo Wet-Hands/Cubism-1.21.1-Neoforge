@@ -35,14 +35,26 @@ public final class SeamLayout {
 	public static final Direction[] FACES = {Direction.UP, Direction.EAST, Direction.DOWN, Direction.WEST, Direction.SOUTH, Direction.NORTH};
 	/**
 	 * The region of outer space, after the faces. It stores plain cube positions, in the frame of the UP face moved along
-	 * X to {@link #SPACE_X}, so an entity there never crosses a diagonal. It holds what no face can store: the air above
+	 * X to {@link #spaceX}, so an entity there never crosses a diagonal. It holds what no face can store: the air above
 	 * the top of the storage and the air past the strip of a face, near an edge. Only the overworld has it.
 	 */
 	public static final int SPACE = FACES.length;
-	/** The storage X of the cube center in the space region, far from the face strips, which start near 0. */
-	public static final int SPACE_X = -10_000_000;
-	/** Half the width of the space region along X and Z: millions of blocks around the planet. */
-	public static final int SPACE_HALF = 8_000_000;
+	/**
+	 * Blocks of the space region around the planet. Only toward the strips of the faces, at cube +X, there is less room, see
+	 * {@link #SPACE_ROOM}.
+	 */
+	private static final int SPACE_HALF = 1_500_000;
+	/**
+	 * Blocks between the exosphere and the edge of the space region next to the strips of the faces. The region is as close
+	 * to them as that: the physics engine of Sable keeps positions as 32-bit numbers, so a ship far from the origin of the
+	 * storage drifts, and 10 million blocks away, where the region was, it moved in steps of a whole block.
+	 */
+	private static final int SPACE_ROOM = 1000;
+	/** Where the cube center of the space region was in worlds of older versions, and half its width, see {@link #movedSpace}. */
+	private static final int OLD_SPACE_X = -10_000_000;
+	private static final int OLD_SPACE_HALF = 8_000_000;
+	/** Only for the comparison with the values of upstream, which has the region there. Set before a layout is made. */
+	static boolean upstreamSpace;
 	/** Blocks above the top of the storage where an entity moves into space, and where it comes back. */
 	private static final double SPACE_LEAVE_HEIGHT = 24.0;
 	private static final double SPACE_RETURN_HEIGHT = 8.0;
@@ -94,6 +106,11 @@ public final class SeamLayout {
 	public final int coreDepth;
 	/** Distance between region centers. A wedge is 2(R + open height) + 1 blocks wide at the top, and region edges are chunk-aligned. */
 	public final int spacing;
+	/** The storage X of the cube center in the space region, left of the strip of the first face. */
+	public final int spaceX;
+	/** The storage X where the space region begins and ends. */
+	private final int spaceWest;
+	private final int spaceEast;
 	private int overworldRadius;
 	private Shape shape;
 	/** The land setting of the cube, see {@link CubeSettings#land}. The Nether has no sea, so it keeps 0. */
@@ -149,6 +166,11 @@ public final class SeamLayout {
 		this.coreDepth = radius - innerBedrockRadius;
 		this.deepslateDepth = Math.clamp(deepslateDepth, 1, this.coreDepth - 1);
 		this.spacing = (Math.floorDiv(this.radius + openHeight, 16) + 1) * 32;
+		this.gravity = new CubeGravity(this);
+		int exosphere = (int) Math.ceil(this.gravity.exosphereRadius());
+		this.spaceX = upstreamSpace ? OLD_SPACE_X : -Math.ceilDiv(this.spacing / 2 + exosphere + SPACE_ROOM, 16) * 16;
+		this.spaceWest = this.spaceX - (upstreamSpace ? OLD_SPACE_HALF : SPACE_HALF);
+		this.spaceEast = upstreamSpace ? this.spaceX + OLD_SPACE_HALF : -this.spacing / 2;
 		for (int i = 0; i < FACES.length; i++) {
 			this.rotations[i] = rotation(FACES[i]);
 		}
@@ -159,7 +181,6 @@ public final class SeamLayout {
 			}
 		}
 		this.fold = new SeamFold(this);
-		this.gravity = new CubeGravity(this);
 	}
 
 	/** The Nether of a cube world with the cave of vanilla. */
@@ -351,7 +372,41 @@ public final class SeamLayout {
 	}
 
 	public int offsetX(int faceIndex) {
-		return faceIndex == SPACE ? SPACE_X : faceIndex * this.spacing;
+		return faceIndex == SPACE ? this.spaceX : faceIndex * this.spacing;
+	}
+
+	/** The storage X where a region begins. */
+	public int minX(int region) {
+		return region == SPACE ? this.spaceWest : this.offsetX(region) - this.spacing / 2;
+	}
+
+	/** The storage X where a region ends: the first block that is not in it. */
+	public int maxX(int region) {
+		return region == SPACE ? this.spaceEast : this.offsetX(region) + this.spacing / 2;
+	}
+
+	/** Half the width of a region along Z, where its middle is at 0. */
+	public int halfZ(int region) {
+		return region != SPACE ? this.spacing / 2 : upstreamSpace ? OLD_SPACE_HALF : SPACE_HALF;
+	}
+
+	/**
+	 * Where a position in the space region of an older version of this mod is now, or null for any other position. The old
+	 * region was far outside of the one of today.
+	 */
+	public @Nullable Vec3 movedSpace(Vec3 position) {
+		if (!this.hasSpace() || position.x >= this.spaceWest || Math.abs(position.x - OLD_SPACE_X) >= OLD_SPACE_HALF) {
+			return null;
+		}
+		return this.inSpaceBounds(position.add(this.spaceX - OLD_SPACE_X, 0.0, 0.0));
+	}
+
+	/** The nearest position that the space region holds, a few blocks inside its edges. */
+	private Vec3 inSpaceBounds(Vec3 position) {
+		double half = this.halfZ(SPACE) - STRIP_LEAVE_MARGIN;
+		return new Vec3(
+			Mth.clamp(position.x, this.spaceWest + STRIP_LEAVE_MARGIN, this.spaceEast - STRIP_LEAVE_MARGIN), position.y, Mth.clamp(position.z, -half, half)
+		);
 	}
 
 	/** True when this cube has a space region: the overworld. The Nether has a roof. */
@@ -360,12 +415,12 @@ public final class SeamLayout {
 	}
 
 	public boolean inSpace(int storageX, int storageZ) {
-		return this.hasSpace() && Math.abs(storageX - SPACE_X) < SPACE_HALF && Math.abs(storageZ) < SPACE_HALF;
+		return this.hasSpace() && storageX > this.spaceWest && storageX < this.spaceEast && Math.abs(storageZ) < this.halfZ(SPACE);
 	}
 
 	/** The region of a storage X: {@link #SPACE}, else the face strip, clamped to a valid face as {@link #faceIndexAt}. */
 	public int regionOfX(int storageX) {
-		return this.hasSpace() && Math.abs(storageX - SPACE_X) < SPACE_HALF ? SPACE : this.faceIndexAt(storageX);
+		return this.hasSpace() && storageX > this.spaceWest && storageX < this.spaceEast ? SPACE : this.faceIndexAt(storageX);
 	}
 
 	/** The region of a storage column: a face index, {@link #SPACE}, or -1 for none. */
@@ -511,11 +566,13 @@ public final class SeamLayout {
 			face = SPACE;
 		}
 		int[] m = this.rotations[face];
-		return new Vec3(
+		Vec3 stored = new Vec3(
 			m[0] * x + m[3] * y + m[6] * z + this.offsetX(face) + 0.5,
 			m[1] * x + m[4] * y + m[7] * z + this.centerY + 0.5,
 			m[2] * x + m[5] * y + m[8] * z + 0.5
 		);
+		// A command can name a place past the edge of space, which would be in the strip of a face.
+		return face == SPACE ? this.inSpaceBounds(stored) : stored;
 	}
 
 	/**
@@ -1016,7 +1073,7 @@ public final class SeamLayout {
 		if (level + reach < this.stratosphereTop() && this.storable(face, p, reach + STRIP_LEAVE_MARGIN)) {
 			return;
 		}
-		int x = cube[0] + SPACE_X;
+		int x = cube[0] + this.spaceX;
 		int z = cube[2];
 		for (int chunkX = Math.floorDiv(x - reach, 16); chunkX <= Math.floorDiv(x + reach, 16); chunkX++) {
 			for (int chunkZ = Math.floorDiv(z - reach, 16); chunkZ <= Math.floorDiv(z + reach, 16); chunkZ++) {

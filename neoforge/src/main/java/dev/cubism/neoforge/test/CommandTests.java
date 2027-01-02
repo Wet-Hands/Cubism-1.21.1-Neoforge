@@ -221,7 +221,7 @@ public final class CommandTests {
 			}
 			float last = 0.0F;
 			for (double out = layout.stratosphereTop(); out < layout.stratosphereTop() + 400.0; out += 4.0) {
-				Vec3 at = new Vec3(SeamLayout.SPACE_X + 0.5, layout.centerY, 0.5)
+				Vec3 at = new Vec3(layout.spaceX + 0.5, layout.centerY, 0.5)
 					.add(new Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ()).scale(out));
 				float share = CubeTime.sunlight(layout, at.x, at.y, at.z);
 				helper.assertTrue(share >= last && share - last < 0.03F, "over " + direction + " at " + out + " the sunlight goes from " + last + " to " + share);

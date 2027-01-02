@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Where the minimap and the world map of Xaero put the local player while it is in the space region. Space is stored
- * 10 million blocks away from the faces, so the maps showed an empty area there. The player is pinned to a point past
+ * beside the faces, so the maps showed an empty area there. The player is pinned to a point past
  * the middle of the row of faces instead: the minimap shows nothing, and the world map opens close enough to the
  * faces to pan to them.
  */

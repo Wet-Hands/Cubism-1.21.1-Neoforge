@@ -150,7 +150,7 @@ public final class GoldenValues {
 		if (i % 10 == 9 && layout.hasSpace()) {
 			region = SeamLayout.SPACE;
 			double far = r + 700;
-			x = SeamLayout.SPACE_X + random.nextDouble(-far, far);
+			x = layout.offsetX(SeamLayout.SPACE) + random.nextDouble(-far, far);
 			y = layout.centerY + random.nextDouble(-far, far);
 			z = random.nextDouble(-far, far);
 		}

@@ -5,7 +5,7 @@ public final class CubePlanetMath {
 	public static final int MIN_DIAMETER_CHUNKS = 7;
 	/** Tiny, the smallest cube with the full vanilla crust under its surface. */
 	public static final int TINY_DIAMETER_CHUNKS = 24;
-	/** About 1,000,000 blocks across. Storage of the six faces then reaches X 5.5M, inside the world limit and clear of {@code SeamLayout.SPACE_X}. */
+	/** About 1,000,000 blocks across. Storage of the six faces then reaches X 5.5M, inside the world limit. */
 	public static final int MAX_DIAMETER_CHUNKS = 62500;
 	public static final int TOP_SURFACE_Y = 64;
 	/** The deepest crust that fits in the default storage column, from the surface at 64 to the bottom at -64, as in vanilla. */
