@@ -120,6 +120,10 @@ public final class ShipSeams {
 		return layout.centerY + 0.5 + Math.max(Math.abs(center.x), Math.max(Math.abs(center.y), Math.abs(center.z)));
 	}
 
+	static boolean stores(Level level, BlockPos pos) {
+		return Sable.HELPER.getContaining(level, pos) != null;
+	}
+
 	static boolean reaches(Player player, BlockPos pos, double slop) {
 		SubLevel ship = SeamLayout.of(player.level()) == null ? null : Sable.HELPER.getContaining(player.level(), pos);
 		if (ship == null) {

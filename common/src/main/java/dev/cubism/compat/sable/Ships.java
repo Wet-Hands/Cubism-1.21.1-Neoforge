@@ -34,6 +34,11 @@ public final class Ships {
 		return LOADED && ShipSeams.reaches(player, pos, slop);
 	}
 
+	/** Whether a position is one of the plot of a ship. */
+	public static boolean stores(Level level, BlockPos pos) {
+		return LOADED && ShipSeams.stores(level, pos);
+	}
+
 	/** Where a position in the plot of a ship shows in the world. Any other position stays. */
 	public static Vec3 inWorld(Level level, SeamLayout layout, Vec3 pos) {
 		return LOADED ? ShipSeams.inWorld(level, layout, pos) : pos;

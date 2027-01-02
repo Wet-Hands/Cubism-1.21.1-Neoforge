@@ -378,6 +378,8 @@ out two mixins of Cubism when Sable is there, and the integration does their wor
   what they ride. Blocks and ships that were left in the old region stay there, out of reach.
 - A rope of Aeronautics between two blocks goes over an edge. It lies in the frame of the face that it starts on, with the far
   end held where that shows there. A player who slides along it goes over the edge too.
+- Players build on ships over a cube. Else blocks can only be placed where a face stores them. Across an edge from the ship, a block
+  that looks at the player, such as a furnace, can face another way.
 - A ship that turns back into blocks over an edge puts them on the face that owns the place. A block that cannot lie on its
   side, such as a chest, drops with what is in it.
 
