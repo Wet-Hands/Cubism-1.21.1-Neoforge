@@ -9,6 +9,7 @@ import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingE
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -19,15 +20,19 @@ import net.minecraft.world.phys.Vec3;
 public final class ShipView {
 	private ShipView() {}
 
-	/** The region of the local player, or -1 off a cube. */
-	public static int region(SeamLayout layout) {
+	/**
+	 * The region of the local player, or -1 off a cube. With Immersive Portals the ships of a cube can show to a player in another
+	 * level. They stay in the region that they are in, as the place of that player is not one on the cube.
+	 */
+	public static int region(Level level) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return layout == null || player == null ? -1 : SeamInteraction.regionFace(layout, player.getX(), player.getZ());
+		SeamLayout layout = SeamLayout.of(level);
+		return layout == null || player == null || player.level() != level ? -1 : SeamInteraction.regionFace(layout, player.getX(), player.getZ());
 	}
 
 	public static void follow(LocalPlayer player) {
 		ClientSubLevelContainer container = ClientSubLevelContainer.getContainer(player.clientLevel);
-		int region = region(SeamLayout.of(player.clientLevel));
+		int region = region(player.clientLevel);
 		if (container == null || region < 0) {
 			return;
 		}
@@ -46,7 +51,7 @@ public final class ShipView {
 		if (player == null || player.level() != container.getLevel() || layout == null || !(ShipSeams.shipOf(player) instanceof ClientSubLevel ship)) {
 			return;
 		}
-		int from = region(layout);
+		int from = region(player.level());
 		int to = ShipSeams.region(layout, ship.getInterpolator().getInterpolatedPose().position());
 		if (from < 0 || to < 0 || from == to) {
 			return;

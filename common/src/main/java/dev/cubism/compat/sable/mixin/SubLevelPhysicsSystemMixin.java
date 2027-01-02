@@ -36,9 +36,14 @@ public abstract class SubLevelPhysicsSystemMixin {
 		ShipTerrain.tick(this.level, this.pipeline);
 	}
 
-	/** The engine has one pull for the whole level. Where the pull of the cube is another, each ship gets the difference. */
+	/**
+	 * The engine has one pull for the whole level. Where the pull of the cube is another, each ship gets the difference.
+	 *
+	 * <p>The name has no {@code $}: Immersive Portals Revamped steps all levels together in place of this loop. It runs the hooks
+	 * of other mods there, and finds them by the part of the name after the last {@code $}.
+	 */
 	@Inject(method = "tickPipelinePhysics", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/api/physics/PhysicsPipeline;physicsTick(D)V"))
-	private void cubism$pullToCube(ServerSubLevelContainer container, CallbackInfo ci, @Local(ordinal = 0) double step) {
+	private void cubismPullToCube(ServerSubLevelContainer container, CallbackInfo ci, @Local(ordinal = 0) double step) {
 		if (SeamLayout.of(this.level) == null) {
 			return;
 		}

@@ -56,7 +56,7 @@ public abstract class ClientSubLevelMixin extends SubLevel implements ShownShip 
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void cubism$showAtPlayer(CallbackInfo ci) {
-		this.cubism$show(ShipView.region(SeamLayout.of(this.getLevel())));
+		this.cubism$show(ShipView.region(this.getLevel()));
 	}
 
 	@Inject(method = "tick", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/sublevel/ClientSubLevel;updateBoundingBox()V"))
@@ -69,6 +69,6 @@ public abstract class ClientSubLevelMixin extends SubLevel implements ShownShip 
 	@Inject(method = "setInitialPosesFrom", at = @At("TAIL"))
 	private void cubism$turnFirstPoses(CallbackInfo ci) {
 		this.cubism$region = -1;
-		this.cubism$show(ShipView.region(SeamLayout.of(this.getLevel())));
+		this.cubism$show(ShipView.region(this.getLevel()));
 	}
 }

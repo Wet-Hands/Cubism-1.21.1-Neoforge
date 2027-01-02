@@ -32,8 +32,10 @@ public final class ShipSeams {
 		return SeamInteraction.regionFace(layout, pos.x(), pos.z());
 	}
 
+	/** The ship that carries an entity. Sable still knows the one in the level that an entity left through a portal. */
 	public static @Nullable SubLevel shipOf(Entity entity) {
-		return Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
+		SubLevel ship = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
+		return ship == null || ship.getLevel() != entity.level() ? null : ship;
 	}
 
 	public static Vector3d move(int[] m, Vector3d v) {
