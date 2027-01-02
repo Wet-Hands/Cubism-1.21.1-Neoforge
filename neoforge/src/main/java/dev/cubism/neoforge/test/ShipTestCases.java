@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import dev.cubism.compat.sable.ShipSeams;
+import dev.cubism.compat.sable.Ships;
 import dev.cubism.cube.SeamLayout;
 import dev.cubism.neoforge.test.SeamTests.Edge;
 import dev.cubism.platform.Platform;
@@ -26,6 +27,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -41,6 +44,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -53,6 +58,7 @@ public final class ShipTestCases {
 		List<TestFunction> tests = new ArrayList<>(List.of(
 			test("shipFallsOverTheEdge", ShipTestCases::shipFallsOverTheEdge),
 			test("shipIsPulledToTheCube", ShipTestCases::shipIsPulledToTheCube),
+			test("blocksGoOnAShip", ShipTestCases::blocksGoOnAShip),
 			test("shipLandsOnTheNextFace", ShipTestCases::shipLandsOnTheNextFace),
 			test("riderStaysOnTheShip", ShipTestCases::riderStaysOnTheShip),
 			test("ropeCrossesWithItsShips", ShipTestCases::ropeCrossesWithItsShips),
@@ -188,6 +194,33 @@ public final class ShipTestCases {
 				helper.succeed();
 			});
 		});
+	}
+
+	/** A player builds on the top and on the side of a ship. Past the strips of the faces, where no ship is, nothing can be placed. */
+	private static void blocksGoOnAShip(GameTestHelper helper) {
+		SeamTests.onEdge(helper, 270, e -> {
+			ServerLevel level = e.level();
+			ServerSubLevel ship = plate(level, e.at(-4, 4), 1);
+			BlockPos middle = ship.getPlot().getCenterBlock();
+			FakePlayer player = FakePlayerFactory.getMinecraft(level);
+			player.setPos(center(e.at(-4, 5)));
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLD_BLOCK, 8));
+			place(player, middle, Direction.UP);
+			place(player, middle.east(), Direction.EAST);
+			helper.assertTrue(level.getBlockState(middle.above()).is(Blocks.GOLD_BLOCK), "no block on top of the ship");
+			helper.assertTrue(level.getBlockState(middle.east(2)).is(Blocks.GOLD_BLOCK), "no block at the side of the ship");
+			BlockPos nowhere = new BlockPos(middle.getX(), middle.getY(), -middle.getZ());
+			helper.assertFalse(Ships.stores(level, nowhere) || e.layout().inRegion(nowhere.getX(), nowhere.getZ()), "something is stored at " + nowhere);
+			helper.assertFalse(place(player, nowhere, Direction.UP).consumesAction(), "a block was placed outside of the faces");
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			remove(e, ship);
+			helper.succeed();
+		});
+	}
+
+	private static InteractionResult place(FakePlayer player, BlockPos pos, Direction side) {
+		BlockHitResult hit = new BlockHitResult(center(pos).relative(side, 0.5), side, pos, false);
+		return player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
 	}
 
 	/** A ship over the edge lies on the blocks of the next face, and falls when they go. */

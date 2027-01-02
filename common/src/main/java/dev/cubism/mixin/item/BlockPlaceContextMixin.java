@@ -3,6 +3,7 @@ package dev.cubism.mixin.item;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.cubism.compat.sable.Ships;
 import dev.cubism.seam.SeamInteraction;
 import dev.cubism.cube.SeamLayout;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * Next to a seam, the side of a block can face the cleared air outside the wedge. A block placed there goes to the
  * owner position, where the seam rendering shows it. The look of the player then turns into the frame of that face.
  * From space, a block goes to the face that stores its position. Where no face stores it, past the strip of a face,
- * nothing draws it, so it cannot be placed: building in space is not part of the mod yet.
+ * nothing draws it, so it cannot be placed: building in space is not part of the mod yet. The blocks of a ship are stored
+ * outside of every region, and Sable shows them, so they can be placed.
  */
 @Mixin(BlockPlaceContext.class)
 public abstract class BlockPlaceContextMixin {
@@ -41,7 +43,7 @@ public abstract class BlockPlaceContextMixin {
 		BlockPlaceContext self = (BlockPlaceContext) (Object) this;
 		SeamLayout layout = SeamLayout.of(self.getLevel());
 		BlockPos pos = self.getClickedPos();
-		return canPlace && (layout == null || layout.inRegion(pos.getX(), pos.getZ()));
+		return canPlace && (layout == null || layout.inRegion(pos.getX(), pos.getZ()) || Ships.stores(self.getLevel(), pos));
 	}
 
 	// The vanilla order comes from the look of the player. Each direction turns into the frame of the clicked position.
