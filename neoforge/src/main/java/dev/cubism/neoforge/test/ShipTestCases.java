@@ -31,6 +31,7 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -61,6 +62,7 @@ public final class ShipTestCases {
 		));
 		if (Platform.INSTANCE.isModLoaded("aeronautics")) {
 			tests.add(test("levititeFloatsOverTheEdge", ShipTestCases::levititeFloatsOverTheEdge));
+			tests.add(test("levititeStaysInPlace", ShipTestCases::levititeStaysInPlace));
 			tests.add(test("balloonLiftsFromTheCube", ShipTestCases::balloonLiftsFromTheCube));
 		}
 		return tests;
@@ -429,6 +431,43 @@ public final class ShipTestCases {
 				remove(e, ship);
 				helper.succeed();
 			});
+		});
+	}
+
+	/** In near space beside the cube, the engine pulls levitite down in storage, and the cube to its side. It stays where it is. */
+	private static void levititeStaysInPlace(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().overworld();
+		SeamLayout layout = SeamLayout.of(level);
+		BlockPos pos = new BlockPos(layout.spaceX + layout.spacing / 2 + 100, 200, 20);
+		Vector3d place = new Vector3d(pos.getX() + 0.5, layout.centerY + 40.0, pos.getZ() + 0.5);
+		helper.assertTrue(layout.inSpace(pos.getX(), pos.getZ()), pos + " is not in space");
+		ChunkPos.rangeClosed(new ChunkPos(pos), 2).forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+		ServerSubLevel[] ship = {null};
+		Vec3[] start = {null};
+		int[] ticks = {0};
+		everyTick(helper, () -> {
+			if (ship[0] == null) {
+				if (level.isPositionEntityTicking(pos)) {
+					level.setBlock(pos, aeronautics("levitite"), 3);
+					ship[0] = SubLevelAssemblyHelper.assembleBlocks(level, pos, List.of(pos), BoundingBox3i.from(List.of(pos)));
+				}
+				return;
+			}
+			ticks[0]++;
+			if (ticks[0] <= 5) {
+				// The middle of the cube is below the blocks of the level, so the ship is built higher up and moved there.
+				PhysicsPipeline pipeline = SubLevelPhysicsSystem.require(level).getPipeline();
+				pipeline.teleport(ship[0], place, new Quaterniond());
+				pipeline.resetVelocity(ship[0]);
+			} else if (ticks[0] == 60) {
+				start[0] = JOMLConversion.toMojang(ship[0].logicalPose().position());
+			} else if (ticks[0] == 160) {
+				Vec3 went = JOMLConversion.toMojang(ship[0].logicalPose().position()).subtract(start[0]);
+				SubLevelContainer.getContainer(level).removeSubLevel(ship[0], dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+				ChunkPos.rangeClosed(new ChunkPos(pos), 2).forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+				helper.assertTrue(went.length() < 0.05, "the levitite went " + went + " in 5 seconds");
+				helper.succeed();
+			}
 		});
 	}
 
